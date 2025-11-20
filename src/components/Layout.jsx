@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { LogOut, Video, Users, Menu, X } from 'lucide-react';
 import { logoutAdmin } from '../services/authService';
 
-export default function Layout({ children }) {
+export default function Layout({ children, stats }) {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const location = useLocation();
@@ -113,6 +113,47 @@ export default function Layout({ children }) {
               {sidebarOpen && <span>Logout</span>}
             </button>
           </nav>
+
+          {/* Statistics Section */}
+          {stats && sidebarOpen && (
+            <div style={{
+              marginTop: '30px',
+              padding: '16px',
+              background: 'rgba(255,255,255,0.1)',
+              borderRadius: '8px',
+              border: '1px solid rgba(255,255,255,0.2)'
+            }}>
+              <h3 style={{ fontSize: '14px', fontWeight: '600', marginBottom: '12px', opacity: 0.9 }}>
+                Statistics
+              </h3>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px' }}>
+                  <span style={{ opacity: 0.8 }}>Users:</span>
+                  <span style={{ fontWeight: '600' }}>{stats.totalUsers || 0}</span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px' }}>
+                  <span style={{ opacity: 0.8 }}>SMS:</span>
+                  <span style={{ fontWeight: '600' }}>{stats.totalSms || 0}</span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px' }}>
+                  <span style={{ opacity: 0.8 }}>Calls:</span>
+                  <span style={{ fontWeight: '600' }}>{stats.totalCalls || 0}</span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px' }}>
+                  <span style={{ opacity: 0.8 }}>Contacts:</span>
+                  <span style={{ fontWeight: '600' }}>{stats.totalContacts || 0}</span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px' }}>
+                  <span style={{ opacity: 0.8 }}>Images:</span>
+                  <span style={{ fontWeight: '600' }}>{stats.totalImages || 0}</span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px' }}>
+                  <span style={{ opacity: 0.8 }}>Notifications:</span>
+                  <span style={{ fontWeight: '600' }}>{stats.totalNotifications || 0}</span>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       </aside>
 

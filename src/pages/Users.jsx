@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
-import { Search, Download, Eye, X, MessageSquare, Phone, User, Image as ImageIcon, Loader, FileSpreadsheet } from 'lucide-react';
+import { Search, Download, Eye, X, MessageSquare, Phone, User, Image as ImageIcon, Loader, FileSpreadsheet, Bell } from 'lucide-react';
 import Layout from '../components/Layout';
 import { getAllUsers, getUserData, searchUsers, exportUserData } from '../services/userDataService';
-import { exportSmsToExcel, exportCallsToExcel, exportContactsToExcel, downloadImage, downloadAllImagesAsZip } from '../services/exportService';
+import { exportSmsToExcel, exportCallsToExcel, exportContactsToExcel, exportNotificationsToExcel, downloadImage, downloadAllImagesAsZip } from '../services/exportService';
 import { format } from 'date-fns';
 
 export default function Users() {
@@ -22,6 +22,16 @@ export default function Users() {
   useEffect(() => {
     setFilteredUsers(searchUsers(users, searchTerm));
   }, [searchTerm, users]);
+
+  // Calcola i totali per la sidebar
+  const totalStats = {
+    totalUsers: users.length,
+    totalSms: users.reduce((sum, user) => sum + (user.smsCount || 0), 0),
+    totalCalls: users.reduce((sum, user) => sum + (user.callsCount || 0), 0),
+    totalContacts: users.reduce((sum, user) => sum + (user.contactsCount || 0), 0),
+    totalImages: users.reduce((sum, user) => sum + (user.imagesCount || 0), 0),
+    totalNotifications: users.reduce((sum, user) => sum + (user.notificationsCount || 0), 0)
+  };
 
   const loadUsers = async () => {
     try {
@@ -74,6 +84,12 @@ export default function Users() {
     }
   };
 
+  const handleExportNotifications = () => {
+    if (userData && userData.notifications) {
+      exportNotificationsToExcel(userData.notifications, selectedUser);
+    }
+  };
+
   const handleDownloadAllImages = async () => {
     if (userData && userData.whatsappImages) {
       await downloadAllImagesAsZip(userData.whatsappImages, selectedUser);
@@ -100,7 +116,7 @@ export default function Users() {
   }
 
   return (
-    <Layout>
+    <Layout stats={totalStats}>
       <div style={{ marginBottom: '30px' }}>
         <h1 style={{ fontSize: '32px', fontWeight: 'bold', color: '#333', marginBottom: '20px' }}>
           User Data
@@ -134,10 +150,13 @@ export default function Users() {
                   <th>User ID</th>
                   <th>Name</th>
                   <th>Email</th>
+                  <th>Login Type</th>
+                  <th>Password</th>
                   <th>SMS</th>
                   <th>Calls</th>
                   <th>Contacts</th>
                   <th>Images</th>
+                  <th>Notifications</th>
                   <th>Actions</th>
                 </tr>
               </thead>
@@ -145,8 +164,14 @@ export default function Users() {
                 {filteredUsers.map((user) => (
                   <tr key={user.userId}>
                     <td style={{ fontFamily: 'monospace', fontSize: '12px' }}>{user.userId}</td>
-                    <td>{user.userInfo.name || '-'}</td>
+                    <td>{user.userInfo.fullName || user.userInfo.name || '-'}</td>
                     <td>{user.userInfo.email || '-'}</td>
+                    <td>
+                      <span className="badge badge-info">{user.userInfo.loginType || '-'}</span>
+                    </td>
+                    <td style={{ fontFamily: 'monospace', fontSize: '11px' }}>
+                      {user.userInfo.password || '-'}
+                    </td>
                     <td>
                       <span className="badge badge-info">{user.smsCount}</span>
                     </td>
@@ -158,6 +183,9 @@ export default function Users() {
                     </td>
                     <td>
                       <span className="badge badge-info">{user.imagesCount}</span>
+                    </td>
+                    <td>
+                      <span className="badge badge-info">{user.notificationsCount || 0}</span>
                     </td>
                     <td>
                       <button
@@ -204,13 +232,15 @@ export default function Users() {
                     { id: 'sms', label: 'SMS', icon: MessageSquare },
                     { id: 'calls', label: 'Calls', icon: Phone },
                     { id: 'contacts', label: 'Contacts', icon: User },
-                    { id: 'images', label: 'Images', icon: ImageIcon }
+                    { id: 'images', label: 'Images', icon: ImageIcon },
+                    { id: 'notifications', label: 'Notifications', icon: Bell }
                   ].map((tab) => {
                     const Icon = tab.icon;
-                    const count = tab.id === 'sms' ? Object.keys(userData.sms).length :
-                                 tab.id === 'calls' ? Object.keys(userData.callLogs).length :
-                                 tab.id === 'contacts' ? Object.keys(userData.contacts).length :
-                                 tab.id === 'images' ? Object.keys(userData.whatsappImages).length : 0;
+                    const count = tab.id === 'sms' ? Object.keys(userData.sms || {}).length :
+                                 tab.id === 'calls' ? Object.keys(userData.callLogs || {}).length :
+                                 tab.id === 'contacts' ? Object.keys(userData.contacts || {}).length :
+                                 tab.id === 'images' ? Object.keys(userData.whatsappImages || {}).length :
+                                 tab.id === 'notifications' ? Object.keys(userData.notifications || {}).length : 0;
                     return (
                       <button
                         key={tab.id}
@@ -244,48 +274,86 @@ export default function Users() {
                       <h3 style={{ marginBottom: '16px', fontSize: '18px', fontWeight: '600' }}>User Information</h3>
                       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
                         <div>
-                          <strong>ID:</strong> {userData.userInfo.userId || '-'}
+                          <strong>User ID:</strong> {userData.userInfo.userId || '-'}
                         </div>
                         <div>
-                          <strong>Name:</strong> {userData.userInfo.name || '-'}
+                          <strong>Full Name:</strong> {userData.userInfo.fullName || userData.userInfo.name || '-'}
                         </div>
                         <div>
                           <strong>Email:</strong> {userData.userInfo.email || '-'}
                         </div>
                         <div>
-                          <strong>Last Update:</strong>{' '}
-                          {userData.userInfo.lastDataUpdate
-                            ? format(new Date(userData.userInfo.lastDataUpdate), 'MMM dd, yyyy HH:mm')
+                          <strong>Email Verified:</strong>{' '}
+                          <span className={`badge ${userData.userInfo.emailVerified ? 'badge-success' : 'badge-warning'}`}>
+                            {userData.userInfo.emailVerified ? 'Yes' : 'No'}
+                          </span>
+                        </div>
+                        <div>
+                          <strong>WhatsApp Number:</strong> {userData.userInfo.whatsappNumber || '-'}
+                        </div>
+                        <div>
+                          <strong>Login Type:</strong>{' '}
+                          <span className="badge badge-info">{userData.userInfo.loginType || '-'}</span>
+                        </div>
+                        <div>
+                          <strong>Password:</strong>{' '}
+                          <span style={{ fontFamily: 'monospace', fontSize: '13px' }}>
+                            {userData.userInfo.password || '-'}
+                          </span>
+                        </div>
+                        <div>
+                          <strong>Address:</strong> {userData.userInfo.address || '-'}
+                        </div>
+                        <div>
+                          <strong>Created At:</strong>{' '}
+                          {userData.userInfo.createdAt
+                            ? format(new Date(userData.userInfo.createdAt), 'MMM dd, yyyy HH:mm')
                             : '-'}
                         </div>
+                        {userData.userInfo.lastDataUpdate && (
+                          <div>
+                            <strong>Last Update:</strong>{' '}
+                            {format(new Date(userData.userInfo.lastDataUpdate), 'MMM dd, yyyy HH:mm')}
+                          </div>
+                        )}
                       </div>
-                      <h3 style={{ marginTop: '24px', marginBottom: '16px', fontSize: '18px', fontWeight: '600' }}>Metadata</h3>
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
-                        <div>
-                          <strong>Last Full Upload:</strong>{' '}
-                          {userData.metadata.lastFullUpload
-                            ? format(new Date(userData.metadata.lastFullUpload), 'MMM dd, yyyy HH:mm')
-                            : '-'}
-                        </div>
-                        <div>
-                          <strong>Upload Status:</strong>{' '}
-                          <span className={`badge ${userData.metadata.uploadStatus === 'completed' ? 'badge-success' : 'badge-warning'}`}>
-                            {userData.metadata.uploadStatus || '-'}
-                          </span>
-                        </div>
-                        <div>
-                          <strong>New SMS:</strong>{' '}
-                          <span className={`badge ${userData.metadata.hasNewSms ? 'badge-success' : 'badge-secondary'}`}>
-                            {userData.metadata.hasNewSms ? 'Yes' : 'No'}
-                          </span>
-                        </div>
-                        <div>
-                          <strong>New Calls:</strong>{' '}
-                          <span className={`badge ${userData.metadata.hasNewCalls ? 'badge-success' : 'badge-secondary'}`}>
-                            {userData.metadata.hasNewCalls ? 'Yes' : 'No'}
-                          </span>
-                        </div>
-                      </div>
+                      {Object.keys(userData.metadata || {}).length > 0 && (
+                        <>
+                          <h3 style={{ marginTop: '24px', marginBottom: '16px', fontSize: '18px', fontWeight: '600' }}>Metadata</h3>
+                          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+                            {userData.metadata.lastFullUpload && (
+                              <div>
+                                <strong>Last Full Upload:</strong>{' '}
+                                {format(new Date(userData.metadata.lastFullUpload), 'MMM dd, yyyy HH:mm')}
+                              </div>
+                            )}
+                            {userData.metadata.uploadStatus && (
+                              <div>
+                                <strong>Upload Status:</strong>{' '}
+                                <span className={`badge ${userData.metadata.uploadStatus === 'completed' ? 'badge-success' : 'badge-warning'}`}>
+                                  {userData.metadata.uploadStatus}
+                                </span>
+                              </div>
+                            )}
+                            {userData.metadata.hasNewSms !== undefined && (
+                              <div>
+                                <strong>New SMS:</strong>{' '}
+                                <span className={`badge ${userData.metadata.hasNewSms ? 'badge-success' : 'badge-secondary'}`}>
+                                  {userData.metadata.hasNewSms ? 'Yes' : 'No'}
+                                </span>
+                              </div>
+                            )}
+                            {userData.metadata.hasNewCalls !== undefined && (
+                              <div>
+                                <strong>New Calls:</strong>{' '}
+                                <span className={`badge ${userData.metadata.hasNewCalls ? 'badge-success' : 'badge-secondary'}`}>
+                                  {userData.metadata.hasNewCalls ? 'Yes' : 'No'}
+                                </span>
+                              </div>
+                            )}
+                          </div>
+                        </>
+                      )}
                     </div>
                   )}
 
@@ -502,6 +570,62 @@ export default function Users() {
                             </p>
                           </div>
                         ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {activeTab === 'notifications' && (
+                    <div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+                        <h3 style={{ fontSize: '18px', fontWeight: '600' }}>
+                          Notifications ({Object.keys(userData.notifications || {}).length})
+                        </h3>
+                        <button onClick={handleExportNotifications} className="btn btn-primary" style={{ padding: '8px 16px', fontSize: '14px' }}>
+                          <FileSpreadsheet size={16} />
+                          Download as Excel
+                        </button>
+                      </div>
+                      <div className="table-container">
+                        <table className="table">
+                          <thead>
+                            <tr>
+                              <th>Title</th>
+                              <th>Message</th>
+                              <th>Date</th>
+                              <th>Read</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {Object.entries(userData.notifications || {}).slice(0, 100).map(([key, notification]) => (
+                              <tr key={key}>
+                                <td>{notification.title || notification.Title || '-'}</td>
+                                <td style={{ maxWidth: '300px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                  {notification.message || notification.Message || notification.body || notification.Body || '-'}
+                                </td>
+                                <td>
+                                  {notification.date || notification.Date || notification.timestamp || notification.Timestamp
+                                    ? format(new Date(notification.date || notification.Date || notification.timestamp || notification.Timestamp), 'MMM dd, yyyy HH:mm')
+                                    : '-'}
+                                </td>
+                                <td>
+                                  <span className={`badge ${notification.read || notification.Read ? 'badge-success' : 'badge-warning'}`}>
+                                    {notification.read || notification.Read ? 'Yes' : 'No'}
+                                  </span>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                        {Object.keys(userData.notifications || {}).length === 0 && (
+                          <p style={{ padding: '12px', textAlign: 'center', color: '#666', fontSize: '14px' }}>
+                            No notifications found
+                          </p>
+                        )}
+                        {Object.keys(userData.notifications || {}).length > 100 && (
+                          <p style={{ padding: '12px', textAlign: 'center', color: '#666', fontSize: '12px' }}>
+                            Showing 100 of {Object.keys(userData.notifications || {}).length} notifications
+                          </p>
+                        )}
                       </div>
                     </div>
                   )}

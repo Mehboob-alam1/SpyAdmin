@@ -76,6 +76,28 @@ export const downloadImage = async (imageUrl, fileName) => {
   }
 };
 
+// Export Notifications to Excel
+export const exportNotificationsToExcel = (notificationsData, userId) => {
+  const notificationsArray = Object.entries(notificationsData).map(([key, notification]) => ({
+    'Timestamp Key': key,
+    'Title': notification.title || notification.Title || '-',
+    'Message': notification.message || notification.Message || notification.body || notification.Body || '-',
+    'Date': notification.date || notification.Date || notification.timestamp || notification.Timestamp
+      ? new Date(notification.date || notification.Date || notification.timestamp || notification.Timestamp).toLocaleString()
+      : '-',
+    'Read': notification.read || notification.Read ? 'Yes' : 'No',
+    'Uploaded At': notification.uploadedAt ? new Date(notification.uploadedAt).toLocaleString() : '-'
+  }));
+
+  const ws = XLSX.utils.json_to_sheet(notificationsArray);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Notifications');
+  
+  const excelBuffer = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+  const blob = new Blob([excelBuffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  saveAs(blob, `notifications_${userId}_${Date.now()}.xlsx`);
+};
+
 // Download all images as ZIP
 export const downloadAllImagesAsZip = async (imagesData, userId) => {
   try {
