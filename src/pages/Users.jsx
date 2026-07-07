@@ -47,12 +47,20 @@ export default function Users() {
   const [activeTab, setActiveTab] = useState('profile');
   const [toast, setToast] = useState(null);
   const [actionLoading, setActionLoading] = useState(null);
+  const [firebaseError, setFirebaseError] = useState(null);
 
   useEffect(() => {
-    const unsubscribe = subscribeToUsers((usersList) => {
-      setUsers(usersList);
-      setLoading(false);
-    });
+    const unsubscribe = subscribeToUsers(
+      (usersList) => {
+        setUsers(usersList);
+        setLoading(false);
+        setFirebaseError(null);
+      },
+      (error) => {
+        setFirebaseError(error?.message || 'Permission denied reading user_data');
+        setLoading(false);
+      }
+    );
     return unsubscribe;
   }, []);
 
@@ -178,6 +186,27 @@ export default function Users() {
           />
         </div>
       </div>
+
+      {firebaseError && (
+        <div className="card" style={{ marginBottom: '20px', padding: '16px', borderLeft: '4px solid #dc3545', background: '#fff5f5' }}>
+          <strong style={{ color: '#dc3545' }}>Firebase read error:</strong>{' '}
+          <span style={{ color: '#666' }}>{firebaseError}</span>
+          <p style={{ margin: '8px 0 0', fontSize: '13px', color: '#666' }}>
+            Check Realtime Database rules in Firebase Console. Admins need read access to <code>user_data</code>.
+          </p>
+        </div>
+      )}
+
+      {!loading && !firebaseError && users.length === 0 && (
+        <div className="card" style={{ marginBottom: '20px', padding: '16px', borderLeft: '4px solid #ffc107', background: '#fffdf5' }}>
+          <strong>No user data found.</strong>
+          <p style={{ margin: '8px 0 0', fontSize: '13px', color: '#666', lineHeight: 1.6 }}>
+            If the BushoRat app is installed but data is missing, update Firebase Database rules so phone users can write to{' '}
+            <code>user_data/&#123;userId&#125;</code>. See <code>firebase/database.rules.json</code> in this project.
+            The phone user must be logged in with Google and have granted SMS/calls/gallery permissions.
+          </p>
+        </div>
+      )}
 
       {filteredUsers.length === 0 ? (
         <div className="card">

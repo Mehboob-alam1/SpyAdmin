@@ -112,38 +112,44 @@ spy-admin/
 
 ### Realtime Database Rules
 
-Assicurati che le regole del database permettano la lettura/scrittura per gli admin:
+**Important:** The Android app must be allowed to write to `user_data/{userId}`. If writes are blocked (`".write": false`), the phone app cannot upload any data.
+
+Copy the rules from `firebase/database.rules.json` into Firebase Console → Realtime Database → Rules:
 
 ```json
 {
   "rules": {
+    "user_data": {
+      "$userId": {
+        ".read": "auth != null",
+        ".write": "auth != null && auth.uid == $userId"
+      }
+    },
+    "app_visibility": {
+      "$userId": {
+        ".read": "auth != null",
+        ".write": "auth != null"
+      }
+    },
     "videos": {
       ".read": "auth != null",
       ".write": "auth != null"
-    },
-    "user_data": {
-      ".read": "auth != null",
-      ".write": false
-    },
-    "users": {
-      ".read": "auth != null",
-      ".write": false
     }
   }
 }
 ```
 
+- Phone users write only their own `user_data/{uid}` node (must be logged in with Google)
+- Admins read all data and write `app_visibility` for hide/show
+
 ### Storage Rules
 
+Copy from `firebase/storage.rules`. Gallery uploads go to `gallery/{userId}/`:
+
 ```javascript
-rules_version = '2';
-service firebase.storage {
-  match /b/{bucket}/o {
-    match /videos/{allPaths=**} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null;
-    }
-  }
+match /gallery/{userId}/{allPaths=**} {
+  allow read: if request.auth != null;
+  allow write: if request.auth != null && request.auth.uid == userId;
 }
 ```
 
