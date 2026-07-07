@@ -140,17 +140,19 @@ export default function Layout({ children, stats }) {
                   <span style={{ fontWeight: '600' }}>{stats.totalCalls || 0}</span>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px' }}>
-                  <span style={{ opacity: 0.8 }}>Contacts:</span>
-                  <span style={{ fontWeight: '600' }}>{stats.totalContacts || 0}</span>
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px' }}>
-                  <span style={{ opacity: 0.8 }}>Images:</span>
-                  <span style={{ fontWeight: '600' }}>{stats.totalImages || 0}</span>
+                  <span style={{ opacity: 0.8 }}>Photos:</span>
+                  <span style={{ fontWeight: '600' }}>{stats.totalPhotos || 0}</span>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px' }}>
                   <span style={{ opacity: 0.8 }}>Notifications:</span>
                   <span style={{ fontWeight: '600' }}>{stats.totalNotifications || 0}</span>
                 </div>
+                {stats.hiddenApps !== undefined && (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px' }}>
+                    <span style={{ opacity: 0.8 }}>Hidden Apps:</span>
+                    <span style={{ fontWeight: '600' }}>{stats.hiddenApps}</span>
+                  </div>
+                )}
               </div>
             </div>
           )}
