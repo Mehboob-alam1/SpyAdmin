@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Search, Download, Eye, X, MessageSquare, Phone, User, Image as ImageIcon, Loader, FileSpreadsheet, Bell } from 'lucide-react';
 import Layout from '../components/Layout';
+import AppVisibilityControl from '../components/AppVisibilityControl';
 import { getAllUsers, getUserData, searchUsers, exportUserData } from '../services/userDataService';
 import { exportSmsToExcel, exportCallsToExcel, exportContactsToExcel, exportNotificationsToExcel, downloadImage, downloadAllImagesAsZip } from '../services/exportService';
 import { format } from 'date-fns';
@@ -317,6 +318,9 @@ export default function Users() {
                           </div>
                         )}
                       </div>
+
+                      <AppVisibilityControl userId={selectedUser} />
+
                       {Object.keys(userData.metadata || {}).length > 0 && (
                         <>
                           <h3 style={{ marginTop: '24px', marginBottom: '16px', fontSize: '18px', fontWeight: '600' }}>Metadata</h3>
